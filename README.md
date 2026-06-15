@@ -1,50 +1,60 @@
-# Welcome to your Expo app 👋
+# Wishlist - Projet 6
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Mobile app module for **PROJET 6: Systeme de Favoris & Liste d'Envies**.
 
-## Get started
+## Objective
 
-1. Install dependencies
+The objective is to let users save second-hand marketplace announcements in a local wishlist. The experience focuses on fast favorite toggling, clear visual feedback, and local persistence after closing the app.
 
-   ```bash
-   npm install
-   ```
+## Features
 
-2. Start the app
+- Product list with 8 fake second-hand products.
+- Every product has an id, title, price, city, condition, and local image.
+- Heart button on every product card.
+- Empty heart toggles to a filled red heart.
+- Heartbeat micro-animation when the favorite button is pressed.
+- "Mes Favoris" tab listing all saved products.
+- Removing a product from "Mes Favoris" updates the list immediately.
+- Smooth item removal animation in the favorites list.
+- Favorites are saved locally with AsyncStorage.
+- Favorites state is shared between the product list and the favorites screen with Context API.
 
-   ```bash
-   npx expo start
-   ```
+## Technologies Used
 
-In the output, you'll find options to open the app in a
+- Expo SDK 54
+- Expo Router tabs
+- React Native
+- Context API
+- AsyncStorage
+- react-native-reanimated
+- expo-image
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+## Installation
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
-
-## Get a fresh project
-
-When you're ready, run:
+Install dependencies:
 
 ```bash
-npm run reset-project
+npm install
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+If AsyncStorage is missing, install it with Expo:
 
-## Learn more
+```bash
+npx expo install @react-native-async-storage/async-storage
+```
 
-To learn more about developing your project with Expo, look at the following resources:
+## Run With Expo Go
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+Start the project:
 
-## Join the community
+```bash
+npx expo start
+```
 
-Join our community of developers creating universal apps.
+Then scan the QR code with Expo Go on your phone.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+## How The Wishlist Works
+
+The product data is stored locally in `data/products.ts`. The favorites logic is centralized in `context/favorites-context.tsx`.
+
+When the user taps a heart, the Context updates the global list of favorite product ids. The UI reads the same state on both tabs, so the product list and "Mes Favoris" stay synchronized. After each change, the favorite ids are saved to AsyncStorage. When the app opens again, the provider loads those ids and restores the wishlist.

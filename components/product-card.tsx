@@ -1,12 +1,18 @@
+import { Image } from 'expo-image';
+import { useEffect } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, {
+  Easing,
   FadeInUp,
   FadeOutLeft,
+  interpolate,
+  interpolateColor,
   LinearTransition,
   useAnimatedStyle,
   useSharedValue,
   withSequence,
   withSpring,
+  withTiming,
 } from 'react-native-reanimated';
 
 import { IconSymbol } from '@/components/ui/icon-symbol';
@@ -16,18 +22,53 @@ import { useColorScheme } from '@/hooks/use-color-scheme';
 type ProductCardProps = {
   product: Product;
   isFavorite: boolean;
+  isRemoving?: boolean;
   index: number;
   onToggleFavorite: (productId: string) => void;
 };
 
-export function ProductCard({ product, isFavorite, index, onToggleFavorite }: ProductCardProps) {
+export function ProductCard({
+  product,
+  isFavorite,
+  isRemoving = false,
+  index,
+  onToggleFavorite,
+}: ProductCardProps) {
   const colorScheme = useColorScheme();
   const scale = useSharedValue(1);
+  const removeProgress = useSharedValue(0);
   const isDark = colorScheme === 'dark';
 
   const heartStyle = useAnimatedStyle(() => ({
     transform: [{ scale: scale.value }],
   }));
+
+  const removalStyle = useAnimatedStyle(() => {
+    const progress = removeProgress.value;
+
+    return {
+      backgroundColor: interpolateColor(
+        progress,
+        [0, 0.28, 1],
+        [isDark ? '#1F2937' : '#FFFFFF', isDark ? '#3B1F24' : '#FEE2E2', isDark ? '#1F2937' : '#FFFFFF']
+      ),
+      opacity: interpolate(progress, [0, 0.35, 1], [1, 1, 0]),
+      transform: [
+        { translateX: interpolate(progress, [0, 0.22, 1], [0, 10, -120]) },
+        { scale: interpolate(progress, [0, 0.22, 1], [1, 1.02, 0.92]) },
+        { rotateZ: `${interpolate(progress, [0, 1], [0, -2])}deg` },
+      ],
+    };
+  });
+
+  useEffect(() => {
+    removeProgress.value = isRemoving
+      ? withSequence(
+          withTiming(0.28, { duration: 90, easing: Easing.out(Easing.quad) }),
+          withTiming(1, { duration: 260, easing: Easing.in(Easing.cubic) })
+        )
+      : withTiming(0, { duration: 120 });
+  }, [isRemoving, removeProgress]);
 
   function handleToggleFavorite() {
     scale.value = withSequence(
@@ -42,15 +83,16 @@ export function ProductCard({ product, isFavorite, index, onToggleFavorite }: Pr
     <Animated.View
       entering={FadeInUp.delay(index * 40).duration(220)}
       exiting={FadeOutLeft.duration(220)}
-      layout={LinearTransition.duration(180)}
+      layout={LinearTransition.springify().damping(18).stiffness(180)}
       style={[
         styles.card,
         {
           backgroundColor: isDark ? '#1F2937' : '#FFFFFF',
           borderColor: isDark ? '#374151' : '#E5E7EB',
         },
+        removalStyle,
       ]}>
-      <View style={[styles.thumbnail, { backgroundColor: product.accentColor }]} />
+      <Image contentFit="cover" source={product.image} style={styles.thumbnail} transition={120} />
 
       <View style={styles.content}>
         <Text selectable style={[styles.title, { color: isDark ? '#F9FAFB' : '#111827' }]}>
@@ -60,13 +102,20 @@ export function ProductCard({ product, isFavorite, index, onToggleFavorite }: Pr
           {product.price}
         </Text>
         <Text selectable style={[styles.meta, { color: isDark ? '#D1D5DB' : '#6B7280' }]}>
-          {product.city} · {product.condition}
+          {product.city} - {product.condition}
         </Text>
       </View>
 
       <Pressable
-        accessibilityLabel={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
+        accessibilityLabel={
+          isRemoving
+            ? 'Retrait du favori en cours'
+            : isFavorite
+              ? 'Retirer des favoris'
+              : 'Ajouter aux favoris'
+        }
         accessibilityRole="button"
+        disabled={isRemoving}
         onPress={handleToggleFavorite}
         style={styles.favoriteButton}>
         <Animated.View style={heartStyle}>
@@ -87,6 +136,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     borderRadius: 8,
     borderWidth: StyleSheet.hairlineWidth,
+    boxShadow: '0 1px 2px rgba(15, 23, 42, 0.08)',
     flexDirection: 'row',
     gap: 12,
     minHeight: 96,
@@ -117,6 +167,7 @@ const styles = StyleSheet.create({
     borderCurve: 'continuous',
     borderRadius: 8,
     height: 72,
+    overflow: 'hidden',
     width: 72,
   },
   title: {
